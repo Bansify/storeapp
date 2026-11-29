@@ -1,4 +1,4 @@
-name: Release Kiwi Store to GitHub Releases
+name: Release Bansify Store to GitHub Releases
 
 # Same behaviour as GothwadTech/browser and GothwadTech/launcher: a `v*` tag
 # publishes a signed release. Every push to main already publishes one through

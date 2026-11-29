@@ -1,4 +1,4 @@
-name: Kiwi Store Quality Gate & Tests
+name: Bansify Store Quality Gate & Tests
 on:
   pull_request:
   push:

@@ -16,11 +16,11 @@ fun httpsProperty(name: String, fallback: String): String =
   }
 
 android {
-  namespace = "com.gothwad.store"
+  namespace = "com.bansify.store"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.gothwad.store"
+    applicationId = "com.bansify.store"
     minSdk = 24
     targetSdk = 36
     val suppliedCode = providers.gradleProperty("versionCode").orElse("1").get()
@@ -31,16 +31,16 @@ android {
       require(it.matches(Regex("[0-9][0-9A-Za-z.+_-]{0,63}"))) { "Invalid versionName" }
     }
 
-    buildConfigField("String", "STORE_API_BASE_URL", "\"${httpsProperty("STORE_API_BASE_URL", "https://kiwistore.gothwadtech.com/api/")}\"")
-    buildConfigField("String", "CONSOLE_URL", "\"${httpsProperty("CONSOLE_URL", "https://kiwiconsole.gothwadtech.com/")}\"")
-    buildConfigField("String", "STORE_WEB_URL", "\"${httpsProperty("STORE_WEB_URL", "https://kiwistore.gothwadtech.com/")}\"")
-    buildConfigField("String", "ACCOUNTS_API_BASE_URL", "\"${httpsProperty("ACCOUNTS_API_BASE_URL", "https://accounts.gothwadtech.com/api/")}\"")
-    buildConfigField("String", "ACCOUNTS_SIGNIN_URL", "\"${httpsProperty("ACCOUNTS_SIGNIN_URL", "https://accounts.gothwadtech.com/")}\"")
+    buildConfigField("String", "STORE_API_BASE_URL", "\"${httpsProperty("STORE_API_BASE_URL", "https://store.bansify.com/api/")}\"")
+    buildConfigField("String", "CONSOLE_URL", "\"${httpsProperty("CONSOLE_URL", "https://storeconsole.bansify.com/")}\"")
+    buildConfigField("String", "STORE_WEB_URL", "\"${httpsProperty("STORE_WEB_URL", "https://store.bansify.com/")}\"")
+    buildConfigField("String", "ACCOUNTS_API_BASE_URL", "\"${httpsProperty("ACCOUNTS_API_BASE_URL", "https://accounts.bansify.com/api/")}\"")
+    buildConfigField("String", "ACCOUNTS_SIGNIN_URL", "\"${httpsProperty("ACCOUNTS_SIGNIN_URL", "https://accounts.bansify.com/")}\"")
     buildConfigField("String", "SHIZUKU_DOWNLOAD_URL", "\"${httpsProperty("SHIZUKU_DOWNLOAD_URL", "https://shizuku.rikka.app/")}\"")
-    buildConfigField("String", "OAUTH_CLIENT_ID", "\"${providers.gradleProperty("OAUTH_CLIENT_ID").orElse("kiwi-store").get()}\"")
+    buildConfigField("String", "OAUTH_CLIENT_ID", "\"${providers.gradleProperty("OAUTH_CLIENT_ID").orElse("bansify-store").get()}\"")
     // Native redirect registered with Gothwad Accounts. Must match the
-    // `kiwistore` VIEW intent filter in AndroidManifest.xml.
-    buildConfigField("String", "OAUTH_REDIRECT_URI", "\"kiwistore://oauth/callback\"")
+    // `bansifystore` VIEW intent filter in AndroidManifest.xml.
+    buildConfigField("String", "OAUTH_REDIRECT_URI", "\"bansifystore://oauth/callback\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
