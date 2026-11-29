@@ -93,7 +93,10 @@ fun HomeScreen(
         }
 
         when (val state = home) {
-            is UiState.Loading -> item { HomeSkeleton() }
+            is UiState.Loading -> {
+                item { RefreshStrip() }
+                item { HomeSkeleton() }
+            }
             is UiState.Failed -> item {
                 ErrorState(message = state.message, onRetry = { vm.refreshHome() })
             }
