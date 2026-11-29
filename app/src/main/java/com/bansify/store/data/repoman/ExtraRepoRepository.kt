@@ -130,6 +130,12 @@ class ExtraRepoRepository(
         return if (withScheme.contains('.') && withScheme.contains('/')) withScheme else null
     }
 
+    private data class ParsedRepo(
+        val name: String,
+        val apps: List<StoreApp>,
+        val releases: List<StoreRelease>,
+    )
+
     private suspend fun readRepo(repoUrl: String): ExtraRepo = withContext(Dispatchers.IO) {
         val indexUrl = "$repoUrl/index-v1.jar"
         try {
@@ -144,7 +150,13 @@ class ExtraRepoRepository(
                 releaseCount = parsed.releases.size,
                 lastChecked = System.currentTimeMillis(),
                 error = null,
-            ).also { _parsedCache[repoUrl] = parsed }
+            ).also {
+                _parsedCache[repoUrl] = CatalogResponse(
+                    apps = parsed.apps,
+                    releases = parsed.releases,
+                    source = parsed.name,
+                )
+            }
         } catch (error: Throwable) {
             ExtraRepo(
                 id = repoUrl,
@@ -171,7 +183,7 @@ class ExtraRepoRepository(
     }
 
     /** Reads `index-v1.json` out of the jar and maps it to store models. */
-    private fun parseIndex(jar: ByteArray, repoUrl: String): CatalogResponse {
+    private fun parseIndex(jar: ByteArray, repoUrl: String): ParsedRepo {
         var json: String? = null
         ZipInputStream(jar.inputStream().buffered()).use { zip ->
             while (true) {
@@ -250,7 +262,11 @@ class ExtraRepoRepository(
                 }
             }
         }
-        return CatalogResponse(apps = apps, releases = releases, source = repoName.ifBlank { "Repository" })
+        return ParsedRepo(
+            name = repoName,
+            apps = apps,
+            releases = releases,
+        )
     }
 
     private val _parsedCache = HashMap<String, CatalogResponse>()
