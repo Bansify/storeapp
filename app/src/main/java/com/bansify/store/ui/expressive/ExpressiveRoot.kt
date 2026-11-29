@@ -52,6 +52,7 @@ import com.bansify.store.ui.expressive.screens.DownloadsScreen
 import com.bansify.store.ui.expressive.screens.HomeScreen
 import com.bansify.store.ui.expressive.screens.InstallSheet
 import com.bansify.store.ui.expressive.screens.LibraryScreen
+import com.bansify.store.ui.expressive.screens.OrbitScreen
 import com.bansify.store.ui.expressive.screens.SearchScreen
 import com.bansify.store.ui.expressive.screens.SettingsScreen
 import com.bansify.store.ui.expressive.theme.BansifyExpressiveTheme
@@ -66,6 +67,7 @@ sealed interface ExpOverlay {
     data object Downloads : ExpOverlay
     data object Library : ExpOverlay
     data object About : ExpOverlay
+    data object Orbit : ExpOverlay
 }
 
 /**
@@ -334,6 +336,7 @@ fun ExpressiveRoot() {
                                     onOpenLibrary = { overlay = ExpOverlay.Library },
                                     onOpenDownloads = { overlay = ExpOverlay.Downloads },
                                     onOpenSettings = { overlay = ExpOverlay.Settings },
+                                    onOpenOrbit = { overlay = ExpOverlay.Orbit },
                                     onSearch = { overlay = ExpOverlay.Search },
                                 )
                             }
@@ -402,6 +405,20 @@ fun ExpressiveRoot() {
                                 onBack = { overlay = null },
                             )
                             ExpOverlay.About -> AboutOverlay(onBack = { overlay = null })
+                            ExpOverlay.Orbit -> OrbitScreen(
+                                onBack = { overlay = null },
+                                onInstall = { source ->
+                                    scope.launch {
+                                        val task = AppGraph.orbit.install(source, settings.installMethod)
+                                        if (task != null) {
+                                            overlay = ExpOverlay.Downloads
+                                            snackbarHostState.showSnackbar("Downloading ${source.displayName}…")
+                                        } else {
+                                            snackbarHostState.showSnackbar("That source has no APK to install yet.")
+                                        }
+                                    }
+                                },
+                            )
                         }
                     }
                 }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,7 @@ fun AccountScreen(
     onOpenLibrary: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenOrbit: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -245,6 +247,13 @@ fun AccountScreen(
                     subtitle = Format.bytes(AppGraph.downloader.usedBytes()) + " on disk",
                     icon = Icons.Rounded.Download,
                     onClick = onOpenDownloads,
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Orbit",
+                    subtitle = "Follow any app from its own releases",
+                    icon = Icons.Rounded.TravelExplore,
+                    onClick = onOpenOrbit,
                 )
                 SoftDivider()
                 SettingRow(

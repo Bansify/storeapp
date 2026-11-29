@@ -58,7 +58,12 @@ class ApkDownloader(
             versionName = release.versionName.ifBlank { release.versionCode.toString() },
             versionCode = release.versionCode,
             // F-Droid APKs are fetched directly from the upstream repository, never proxied by Gothwad.
-            url = if (release.apkProvider == "fdroid") release.apkUrl else StoreNetwork.downloadUrl(release.id),
+            // F-Droid and Orbit assets are fetched from their own host, never proxied.
+            url = if (release.apkProvider == "fdroid" || release.apkProvider == "orbit") {
+                release.apkUrl
+            } else {
+                StoreNetwork.downloadUrl(release.id)
+            },
             fileName = fileName,
             totalBytes = release.apkSizeBytes,
             sha256 = release.apkSha256,
