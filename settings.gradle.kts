@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Kiwi Store"
+rootProject.name = "Bansify Store"
 
 include(":app")

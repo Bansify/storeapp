@@ -94,7 +94,7 @@ jobs:
       - name: Upload signed APK, Debug APK and AAB
         uses: actions/upload-artifact@v4
         with:
-          name: KiwiStore-v${{ steps.versioning.outputs.v_name }}-Build${{ steps.versioning.outputs.v_code }}
+          name: BansifyStore-v${{ steps.versioning.outputs.v_name }}-Build${{ steps.versioning.outputs.v_code }}
           path: output_release/
           if-no-files-found: error
       - name: Upload reports
@@ -128,15 +128,15 @@ jobs:
             output_release/SIGNING.txt
             output_release/SHA256SUMS.txt
           body: |
-            Kiwi Store **v${{ steps.versioning.outputs.v_name }}** (version code `${{ steps.versioning.outputs.v_code }}`).
+            Bansify Store **v${{ steps.versioning.outputs.v_name }}** (version code `${{ steps.versioning.outputs.v_code }}`).
 
             | File | What it is |
             | --- | --- |
-            | `KiwiStore-v${{ steps.versioning.outputs.v_name }}-Release.apk` | Signed release build, install it on your device. |
-            | `KiwiStore-v${{ steps.versioning.outputs.v_name }}-Debug.apk` | Debug build for troubleshooting. |
-            | `KiwiStore-v${{ steps.versioning.outputs.v_name }}-PlayStore.aab` | Android App Bundle for Play/manual distribution. |
+            | `BansifyStore-v${{ steps.versioning.outputs.v_name }}-Release.apk` | Signed release build, install it on your device. |
+            | `BansifyStore-v${{ steps.versioning.outputs.v_name }}-Debug.apk` | Debug build for troubleshooting. |
+            | `BansifyStore-v${{ steps.versioning.outputs.v_name }}-PlayStore.aab` | Android App Bundle for Play/manual distribution. |
 
-            ${{ steps.signing.outputs.permanent == 'true' && 'Signed with the permanent Gothwad release key.' || '**Heads up:** this build was signed with a temporary CI key because no permanent release key is configured in the repository secrets. Uninstall any earlier Kiwi Store build before installing this one - a future release with the permanent key cannot update a temporary-key install.' }}
+            ${{ steps.signing.outputs.permanent == 'true' && 'Signed with the permanent Gothwad release key.' || '**Heads up:** this build was signed with a temporary CI key because no permanent release key is configured in the repository secrets. Uninstall any earlier Bansify Store build before installing this one - a future release with the permanent key cannot update a temporary-key install.' }}
 
             Checksums are in `SHA256SUMS.txt`, signing details in `SIGNING.txt`.
       - name: Build summary
@@ -146,7 +146,7 @@ jobs:
           V_CODE: ${{ steps.versioning.outputs.v_code }}
         run: |
           {
-            echo '## Kiwi Store artifacts'
+            echo '## Bansify Store artifacts'
             echo "Version: v${{ steps.versioning.outputs.v_name }} (code ${{ steps.versioning.outputs.v_code }})"
             echo 'Unit tests, lint, APK/AAB build and signature checks passed.'
             echo "Permanent signing key: $PERMANENT"
