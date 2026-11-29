@@ -94,7 +94,7 @@ fun ExpressiveRoot() {
         if (settings.customPaletteSeed == 0L) {
             null
         } else {
-            com.gothwad.store.ui.expressive.theme.PaletteMaker.fromSeed(
+            com.bansify.store.ui.expressive.theme.PaletteMaker.fromSeed(
                 androidx.compose.ui.graphics.Color(settings.customPaletteSeed.toInt()),
             )
         }

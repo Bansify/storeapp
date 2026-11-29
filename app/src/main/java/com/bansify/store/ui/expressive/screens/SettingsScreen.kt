@@ -231,7 +231,7 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    val usingCustom = paletteId == com.gothwad.store.ui.expressive.theme.PaletteMaker.CUSTOM_ID
+                    val usingCustom = paletteId == com.bansify.store.ui.expressive.theme.PaletteMaker.CUSTOM_ID
                     ExpCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -267,7 +267,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = if (customSeed != 0L) {
-                                        com.gothwad.store.ui.expressive.theme.PaletteMaker.describe(
+                                        com.bansify.store.ui.expressive.theme.PaletteMaker.describe(
                                             androidx.compose.ui.graphics.Color(customSeed.toInt()),
                                         )
                                     } else {
@@ -495,7 +495,7 @@ private fun PaletteMakerDialog(
     var hue by remember { mutableFloatStateOf(hsv[0]) }
     var sat by remember { mutableFloatStateOf(hsv[1].coerceAtLeast(0.5f)) }
     val seed = android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, 0.9f))
-    val palette = com.gothwad.store.ui.expressive.theme.PaletteMaker.fromSeed(
+    val palette = com.bansify.store.ui.expressive.theme.PaletteMaker.fromSeed(
         androidx.compose.ui.graphics.Color(seed),
     )
 
@@ -506,7 +506,7 @@ private fun PaletteMakerDialog(
         text = {
             Column {
                 Text(
-                    text = com.gothwad.store.ui.expressive.theme.PaletteMaker.describe(
+                    text = com.bansify.store.ui.expressive.theme.PaletteMaker.describe(
                         androidx.compose.ui.graphics.Color(seed),
                     ),
                     style = MaterialTheme.typography.labelMedium,

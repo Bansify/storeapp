@@ -25,7 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.gothwad.store.ui.expressive.theme.ExpShapes
+import com.bansify.store.ui.expressive.theme.ExpShapes
 
 /**
  * A tiny pixel character that runs while a refresh is in flight.
