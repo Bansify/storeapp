@@ -53,6 +53,7 @@ import com.bansify.store.ui.expressive.screens.HomeScreen
 import com.bansify.store.ui.expressive.screens.InstallSheet
 import com.bansify.store.ui.expressive.screens.InspectScreen
 import com.bansify.store.ui.expressive.screens.LibraryScreen
+import com.bansify.store.ui.expressive.screens.RepositoriesScreen
 import com.bansify.store.ui.expressive.screens.OrbitScreen
 import com.bansify.store.ui.expressive.screens.SearchScreen
 import com.bansify.store.ui.expressive.screens.SettingsScreen
@@ -70,6 +71,7 @@ sealed interface ExpOverlay {
     data object About : ExpOverlay
     data object Orbit : ExpOverlay
     data object Inspect : ExpOverlay
+    data object Repositories : ExpOverlay
 }
 
 /**
@@ -340,6 +342,7 @@ fun ExpressiveRoot() {
                                     onOpenSettings = { overlay = ExpOverlay.Settings },
                                     onOpenOrbit = { overlay = ExpOverlay.Orbit },
                                     onOpenInspect = { overlay = ExpOverlay.Inspect },
+                                    onOpenRepos = { overlay = ExpOverlay.Repositories },
                                     onSearch = { overlay = ExpOverlay.Search },
                                 )
                             }
@@ -408,6 +411,23 @@ fun ExpressiveRoot() {
                                 onBack = { overlay = null },
                             )
                             ExpOverlay.About -> AboutOverlay(onBack = { overlay = null })
+                            ExpOverlay.Repositories -> RepositoriesScreen(
+                                onBack = { overlay = null },
+                                onInstall = { app ->
+                                    val release = AppGraph.repos.catalog.value.releases
+                                        .firstOrNull { it.appId == app.id }
+                                    if (release == null) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("That app has no APK in the repository.")
+                                        }
+                                    } else {
+                                        scope.launch {
+                                            AppGraph.repos.install(app, release, settings.installMethod)
+                                            overlay = ExpOverlay.Downloads
+                                        }
+                                    }
+                                },
+                            )
                             ExpOverlay.Inspect -> InspectScreen(
                                 settings = settings,
                                 onBack = { overlay = null },
