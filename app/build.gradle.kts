@@ -96,6 +96,9 @@ secrets {
 
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
+  // Explicit so the expressive UI layer never depends on a transitive pull
+  implementation("androidx.compose.foundation:foundation")
+  implementation("androidx.compose.animation:animation")
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.browser)
   implementation(libs.androidx.compose.material.icons.core)

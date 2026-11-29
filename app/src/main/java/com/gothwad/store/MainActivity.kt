@@ -9,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gothwad.store.core.AppGraph
 import com.gothwad.store.data.settings.ThemeMode
-import com.gothwad.store.ui.KiwiApp
+import com.gothwad.store.ui.expressive.ExpressiveRoot
 import com.gothwad.store.ui.theme.KiwiStoreTheme
 import kotlinx.coroutines.launch
 
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
             val settings = AppGraph.settings.settings
                 .collectAsStateWithLifecycle(initialValue = null)
             KiwiStoreTheme(themeMode = settings.value?.themeMode ?: ThemeMode.System) {
-                KiwiApp()
+                ExpressiveRoot()
             }
         }
     }

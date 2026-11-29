@@ -1,0 +1,412 @@
+package com.gothwad.store.ui.expressive.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gothwad.store.BuildConfig
+import com.gothwad.store.core.AppGraph
+import com.gothwad.store.core.Format
+import com.gothwad.store.data.install.InstallMethod
+import com.gothwad.store.data.settings.Settings
+import com.gothwad.store.data.settings.ThemeMode
+import com.gothwad.store.ui.expressive.components.ExpButton
+import com.gothwad.store.ui.expressive.components.ExpButtonStyle
+import com.gothwad.store.ui.expressive.components.ExpCard
+import com.gothwad.store.ui.expressive.components.ExpChip
+import com.gothwad.store.ui.expressive.components.ExpIconButton
+import com.gothwad.store.ui.expressive.components.ExpSegmented
+import com.gothwad.store.ui.expressive.components.SettingGroup
+import com.gothwad.store.ui.expressive.components.SettingRow
+import com.gothwad.store.ui.expressive.components.SoftDivider
+import com.gothwad.store.ui.expressive.theme.ExpShapes
+import com.gothwad.store.ui.expressive.theme.KiwiPalettes
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    settings: Settings,
+    paletteId: String,
+    oled: Boolean,
+    dusk: Boolean,
+    onPalette: (String) -> Unit,
+    onOled: (Boolean) -> Unit,
+    onDusk: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onAbout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val capabilities by AppGraph.installer.capabilities.collectAsStateWithLifecycle()
+    val fdroidStatus by AppGraph.store.fdroidStatus.collectAsStateWithLifecycle()
+    val prefs = AppGraph.settings
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 130.dp),
+    ) {
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, top = 8.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExpIconButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Settings", style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+
+        // ── Appearance ───────────────────────────────────────────────────
+        item {
+            SettingGroup(title = "Appearance") {
+                SettingRow(
+                    title = "Theme",
+                    subtitle = settings.themeMode.label,
+                    icon = Icons.Rounded.DarkMode,
+                )
+                Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
+                    ExpSegmented(
+                        options = listOf("System", "Light", "Dark"),
+                        selectedIndex = when (settings.themeMode) {
+                            ThemeMode.System -> 0
+                            ThemeMode.Light -> 1
+                            ThemeMode.Dark -> 2
+                        },
+                        onSelect = { index ->
+                            scope.launch {
+                                prefs.setTheme(
+                                    when (index) {
+                                        1 -> ThemeMode.Light
+                                        2 -> ThemeMode.Dark
+                                        else -> ThemeMode.System
+                                    },
+                                )
+                            }
+                        },
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                SettingRow(
+                    title = "True black (OLED)",
+                    subtitle = "Pure #000 background in dark mode",
+                    icon = Icons.Rounded.Palette,
+                    trailing = {
+                        Switch(checked = oled, onCheckedChange = onOled)
+                    },
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Dusk tint",
+                    subtitle = "Warm, low-glare dark surfaces",
+                    icon = Icons.Rounded.DarkMode,
+                    trailing = {
+                        Switch(checked = dusk, onCheckedChange = onDusk)
+                    },
+                )
+            }
+        }
+
+        item {
+            SettingGroup(title = "Palette") {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        text = "Pick a tonal palette. Every surface, container and " +
+                            "outline is derived from the four seeds.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    KiwiPalettes.all.chunked(2).forEach { row ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            row.forEach { palette ->
+                                val selected = palette.id == paletteId
+                                ExpCard(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onPalette(palette.id) },
+                                    shape = ExpShapes.tile,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                ) {
+                                    Row(
+                                        Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Row {
+                                            Box(
+                                                Modifier
+                                                    .size(18.dp)
+                                                    .clip(ExpShapes.pill)
+                                                    .background(palette.accent),
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            Box(
+                                                Modifier
+                                                    .size(18.dp)
+                                                    .clip(ExpShapes.pill)
+                                                    .background(palette.tertiary),
+                                            )
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(
+                                            text = palette.name,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (selected) {
+                                            androidx.compose.material3.Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(15.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Installer ────────────────────────────────────────────────────
+        item {
+            SettingGroup(title = "Installer") {
+                SettingRow(
+                    title = "Install method",
+                    subtitle = settings.installMethod.displayName(),
+                    icon = Icons.Rounded.Security,
+                    trailingText = capabilities.healthSummary().take(28),
+                )
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    InstallMethod.selectable.forEach { method ->
+                        val selected = method == settings.installMethod
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(ExpShapes.tile)
+                                .clickable {
+                                    scope.launch { prefs.setInstallMethod(method) }
+                                }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(20.dp)
+                                    .clip(ExpShapes.pill)
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (selected) {
+                                    androidx.compose.material3.Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(method.displayName(), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = method.blurb,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingGroup(title = "Downloads") {
+                SettingRow(
+                    title = "Wi-Fi only",
+                    subtitle = "Do not download APKs on mobile data",
+                    icon = Icons.Rounded.Wifi,
+                    trailing = {
+                        Switch(
+                            checked = settings.downloadOnWifiOnly,
+                            onCheckedChange = { value ->
+                                scope.launch { prefs.setWifiOnly(value) }
+                            },
+                        )
+                    },
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Verify checksum",
+                    subtitle = "Compare the publisher SHA-256 before installing",
+                    icon = Icons.Rounded.Security,
+                    trailing = {
+                        Switch(
+                            checked = settings.verifyChecksum,
+                            onCheckedChange = { value ->
+                                scope.launch { prefs.setVerifyChecksum(value) }
+                            },
+                        )
+                    },
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Auto-install after download",
+                    subtitle = "Hand the APK to the installer without a second tap",
+                    icon = Icons.Rounded.Download,
+                    trailing = {
+                        Switch(
+                            checked = settings.autoInstallAfterDownload,
+                            onCheckedChange = { value ->
+                                scope.launch { prefs.setAutoInstall(value) }
+                            },
+                        )
+                    },
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Parallel downloads",
+                    subtitle = "${settings.downloadParallel} at a time",
+                    icon = Icons.Rounded.Download,
+                    trailing = {
+                        Row {
+                            listOf(1, 2, 3).forEach { count ->
+                                Box(Modifier.padding(horizontal = 3.dp)) {
+                                    ExpChip(
+                                        label = "$count",
+                                        selected = settings.downloadParallel == count,
+                                        onClick = {
+                                            scope.launch { prefs.setParallel(count) }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        // ── Sources ──────────────────────────────────────────────────────
+        item {
+            SettingGroup(title = "Sources") {
+                SettingRow(
+                    title = "Kiwi Store catalogue",
+                    subtitle = BuildConfig.STORE_API_BASE_URL,
+                    icon = Icons.Rounded.Extension,
+                    trailingText = if (settings.dataSaver) "Data saver" else "Live",
+                )
+                SoftDivider()
+                SettingRow(
+                    title = fdroidStatus.fdroid.name,
+                    subtitle = "${fdroidStatus.fdroid.apps} apps · " +
+                        Format.bytes(fdroidStatus.fdroid.indexBytes),
+                    icon = Icons.Rounded.Download,
+                    trailingText = Format.relative(fdroidStatus.fdroid.lastSyncedAt),
+                )
+                SoftDivider()
+                SettingRow(
+                    title = fdroidStatus.izzy.name,
+                    subtitle = "${fdroidStatus.izzy.apps} apps · " +
+                        Format.bytes(fdroidStatus.izzy.indexBytes),
+                    icon = Icons.Rounded.Download,
+                    trailingText = Format.relative(fdroidStatus.izzy.lastSyncedAt),
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Refresh upstream index",
+                    subtitle = "Re-download the F-Droid and IzzyOnDroid indexes",
+                    icon = Icons.Rounded.Wifi,
+                    onClick = {
+                        scope.launch { AppGraph.store.fdroidCatalog(forceRefresh = true) }
+                    },
+                )
+            }
+        }
+
+        item {
+            SettingGroup(title = "About") {
+                SettingRow(
+                    title = "Kiwi Store",
+                    subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    icon = Icons.Rounded.Info,
+                    onClick = onAbout,
+                )
+            }
+        }
+
+        item {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
+                ExpButton(
+                    text = "Privacy policy",
+                    onClick = { },
+                    style = ExpButtonStyle.Ghost,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Kiwi Store never talks to Supabase or any database directly. " +
+                        "Every request goes through the Gothwad Worker, and no credentials " +
+                        "ship inside the APK.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
