@@ -260,8 +260,8 @@ class StoreViewModel : ViewModel() {
     fun refreshWebStore() {
         bansifyJob?.cancel()
         bansifyJob = viewModelScope.launch {
-            if (_bansify.value !is UiState.Ready) _bansify.value = UiState.Loading
-            _bansify.value = load {
+            if (_webStore.value !is UiState.Ready) _webStore.value = UiState.Loading
+            _webStore.value = load {
                 val response = repository.firstPartyCatalog(null, null, "")
                 response.copy(apps = response.apps.filter { app -> app.isBansifyStoreListing })
             }
