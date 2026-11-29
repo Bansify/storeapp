@@ -78,6 +78,10 @@ data class Settings(
     val searchHistory: List<String> = emptyList(),
     /** App ids the user opened, newest first. Shown at the bottom of Search. */
     val recentlyViewed: List<String> = emptyList(),
+    /** Palette id from BansifyPalettes, or "custom" for the seed the user built. */
+    val paletteId: String = "blue",
+    /** ARGB seed for the custom palette; 0 means "not set yet". */
+    val customPaletteSeed: Long = 0L,
 )
 
 private val Context.settingStore: DataStore<Preferences> by preferencesDataStore("bansify_store_settings")
@@ -119,6 +123,8 @@ class SettingsRepository(private val context: Context) {
         val searchHistory = stringPreferencesKey("search_history_ordered")
         val searchHistoryLegacy = stringSetPreferencesKey("search_history")
         val recentlyViewed = stringPreferencesKey("recently_viewed_apps")
+        val palette = stringPreferencesKey("palette_id")
+        val customSeed = longPreferencesKey("custom_palette_seed")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -156,6 +162,8 @@ class SettingsRepository(private val context: Context) {
             onboardingDone = prefs[Keys.onboarding] ?: false,
             searchHistory = readSearchHistory(prefs),
             recentlyViewed = readRecentlyViewed(prefs),
+            paletteId = prefs[Keys.palette] ?: "blue",
+            customPaletteSeed = prefs[Keys.customSeed] ?: 0L,
         )
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -163,6 +171,11 @@ class SettingsRepository(private val context: Context) {
     val current: Settings get() = settings.value ?: Settings()
 
     suspend fun setTheme(mode: ThemeMode) = edit { it[Keys.theme] = mode.id }
+    suspend fun setPalette(id: String) = edit { it[Keys.palette] = id }
+    suspend fun setCustomPalette(seedArgb: Long) = edit {
+        it[Keys.customSeed] = seedArgb
+        it[Keys.palette] = "custom"
+    }
     suspend fun setLayout(layout: ListingLayout) = edit { it[Keys.layout] = layout.id }
     suspend fun setChartTab(tab: ChartTab) = edit { it[Keys.chartTab] = tab.id }
     suspend fun setWifiOnly(value: Boolean) = edit { it[Keys.wifiOnly] = value }

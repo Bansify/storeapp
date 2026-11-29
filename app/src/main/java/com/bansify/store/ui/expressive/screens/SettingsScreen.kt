@@ -29,7 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +63,11 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     settings: Settings,
     paletteId: String,
+    customSeed: Long,
     oled: Boolean,
     dusk: Boolean,
     onPalette: (String) -> Unit,
+    onCustomPalette: (Long) -> Unit,
     onOled: (Boolean) -> Unit,
     onDusk: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -69,6 +75,18 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    var makerOpen by remember { mutableStateOf(false) }
+
+    if (makerOpen) {
+        PaletteMakerDialog(
+            initialSeed = customSeed,
+            onDismiss = { makerOpen = false },
+            onSave = { seed ->
+                makerOpen = false
+                onCustomPalette(seed)
+            },
+        )
+    }
     val capabilities by AppGraph.installer.capabilities.collectAsStateWithLifecycle()
     val fdroidStatus by AppGraph.store.fdroidStatus.collectAsStateWithLifecycle()
     val prefs = AppGraph.settings
@@ -210,6 +228,60 @@ fun SettingsScreen(
                                 }
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    val usingCustom = paletteId == com.bansify.store.ui.expressive.theme.PaletteMaker.CUSTOM_ID
+                    ExpCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { makerOpen = true },
+                        shape = ExpShapes.tile,
+                        color = if (usingCustom) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                    ) {
+                        Row(
+                            Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(ExpShapes.blob)
+                                    .background(
+                                        if (customSeed != 0L) {
+                                            androidx.compose.ui.graphics.Color(customSeed.toInt())
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                    ),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = "Create your own",
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = if (customSeed != 0L) {
+                                        com.bansify.store.ui.expressive.theme.PaletteMaker.describe(
+                                            androidx.compose.ui.graphics.Color(customSeed.toInt()),
+                                        )
+                                    } else {
+                                        "Pick a seed colour, we derive the rest"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            androidx.compose.material3.Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
                         }
                     }
                 }
@@ -409,4 +481,71 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PaletteMakerDialog(
+    initialSeed: Long,
+    onDismiss: () -> Unit,
+    onSave: (Long) -> Unit,
+) {
+    val start = if (initialSeed != 0L) initialSeed.toInt() else 0xFF0494F4.toInt()
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(start, hsv)
+    var hue by remember { mutableFloatStateOf(hsv[0]) }
+    var sat by remember { mutableFloatStateOf(hsv[1].coerceAtLeast(0.5f)) }
+    val seed = android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, 0.9f))
+    val palette = com.bansify.store.ui.expressive.theme.PaletteMaker.fromSeed(
+        androidx.compose.ui.graphics.Color(seed),
+    )
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("Palette maker") },
+        text = {
+            Column {
+                Text(
+                    text = com.bansify.store.ui.expressive.theme.PaletteMaker.describe(
+                        androidx.compose.ui.graphics.Color(seed),
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row {
+                    listOf(palette.accent, palette.tertiary, palette.accent.copy(alpha = 0.35f)).forEach { c ->
+                        Box(
+                            Modifier
+                                .padding(end = 8.dp)
+                                .size(30.dp)
+                                .clip(ExpShapes.pill)
+                                .background(c),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Hue", style = MaterialTheme.typography.labelSmall)
+                androidx.compose.material3.Slider(
+                    value = hue,
+                    onValueChange = { hue = it },
+                    valueRange = 0f..360f,
+                )
+                Text("Saturation", style = MaterialTheme.typography.labelSmall)
+                androidx.compose.material3.Slider(
+                    value = sat,
+                    onValueChange = { sat = it },
+                    valueRange = 0.15f..1f,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onSave(seed.toLong() and 0xFFFFFFFFL) }) {
+                Text("Use this palette")
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }

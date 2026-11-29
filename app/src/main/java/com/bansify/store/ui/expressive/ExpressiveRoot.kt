@@ -89,7 +89,17 @@ fun ExpressiveRoot() {
 
     val settings: Settings = settingsState ?: Settings()
 
-    var paletteId by rememberSaveable { mutableStateOf(BansifyPalettes.Blue.id) }
+    // A user-made palette is rebuilt from its saved seed on every launch.
+    val customPalette = remember(settings.customPaletteSeed) {
+        if (settings.customPaletteSeed == 0L) {
+            null
+        } else {
+            com.bansify.store.ui.expressive.theme.PaletteMaker.fromSeed(
+                androidx.compose.ui.graphics.Color(settings.customPaletteSeed.toInt()),
+            )
+        }
+    }
+
     var oled by rememberSaveable { mutableStateOf(false) }
     var dusk by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -198,9 +208,10 @@ fun ExpressiveRoot() {
 
     BansifyExpressiveTheme(
         themeMode = settings.themeMode,
-        paletteId = paletteId,
+        paletteId = settings.paletteId,
         oled = oled,
         dusk = dusk,
+        customPalette = customPalette,
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -365,10 +376,16 @@ fun ExpressiveRoot() {
                             )
                             ExpOverlay.Settings -> SettingsScreen(
                                 settings = settings,
-                                paletteId = paletteId,
+                                paletteId = settings.paletteId,
+                                customSeed = settings.customPaletteSeed,
                                 oled = oled,
                                 dusk = dusk,
-                                onPalette = { paletteId = it },
+                                onPalette = { id ->
+                                    scope.launch { AppGraph.settings.setPalette(id) }
+                                },
+                                onCustomPalette = { seed ->
+                                    scope.launch { AppGraph.settings.setCustomPalette(seed) }
+                                },
                                 onOled = { oled = it },
                                 onDusk = { dusk = it },
                                 onBack = { overlay = null },

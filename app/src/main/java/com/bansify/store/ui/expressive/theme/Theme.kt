@@ -199,6 +199,7 @@ fun BansifyExpressiveTheme(
     paletteId: String = BansifyPalettes.Blue.id,
     oled: Boolean = false,
     dusk: Boolean = false,
+    customPalette: PaletteSpec? = null,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -213,7 +214,11 @@ fun BansifyExpressiveTheme(
         dark -> UiMode.Dark
         else -> UiMode.Light
     }
-    val palette = BansifyPalettes.byId(paletteId)
+    val palette = if (paletteId == PaletteMaker.CUSTOM_ID && customPalette != null) {
+        customPalette
+    } else {
+        BansifyPalettes.byId(paletteId)
+    }
     val scheme = palette.scheme(mode)
 
     val extras = ExpColors(
