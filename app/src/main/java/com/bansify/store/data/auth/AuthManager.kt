@@ -45,11 +45,6 @@ sealed interface AuthState {
  * browser (Custom Tab) hits Accounts, Accounts redirects back to
  * `bansifystore://oauth/callback`, and the app exchanges the code for tokens.
  * No client secret ever ships in the APK, and no Supabase key is involved.
- *
- * Transition: builds released before the scheme rename registered
- * `kiwistore://oauth/callback`. [handleRedirect] still accepts that scheme
- * so a sign-in started by an old APK can finish after updating; the matching
- * legacy intent filter lives in `AndroidManifest.xml`. Both go away together.
  */
 class AuthManager(
     private val context: Context,
@@ -124,8 +119,7 @@ class AuthManager(
     /**
      * @return true when the deep link belonged to the OAuth callback.
      *
-     * Only the current `bansifystore` scheme (plus the legacy `kiwistore`
-     * scheme for the transition window) is accepted; anything else is ignored.
+     * Only the `bansifystore` scheme is accepted; anything else is ignored.
      */
     fun handleRedirect(uri: Uri): Boolean {
         if (!isOAuthCallback(uri)) return false
@@ -158,8 +152,8 @@ class AuthManager(
     }
 
     /**
-     * True only for `bansifystore://oauth/callback` and the transition-only
-     * `kiwistore://oauth/callback`. The host and path are checked too, so a
+     * True only for `bansifystore://oauth/callback`. The host and path are
+     * checked too, so a
      * look-alike scheme or a different deep link never reaches the token code.
      */
     internal fun isOAuthCallback(uri: Uri): Boolean =
@@ -323,15 +317,7 @@ class AuthManager(
         /** Current OAuth redirect scheme; must match `BuildConfig.OAUTH_REDIRECT_URI`. */
         const val OAUTH_SCHEME = "bansifystore"
 
-        /**
-         * Transition only: builds released before the rename sent Accounts back
-         * with this scheme. It is accepted so their in-flight sign-ins can
-         * finish after the update. Remove it together with the legacy intent
-         * filter in `AndroidManifest.xml` once no such build is in circulation.
-         */
-        const val LEGACY_OAUTH_SCHEME = "kiwistore"
-
-        private val OAUTH_SCHEMES = setOf(OAUTH_SCHEME, LEGACY_OAUTH_SCHEME)
+        private val OAUTH_SCHEMES = setOf(OAUTH_SCHEME)
 
         internal const val PREFS_NAME = "bansify_accounts"
         internal const val KEY_ACCESS = "access_token"

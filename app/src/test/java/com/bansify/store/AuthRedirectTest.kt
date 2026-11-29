@@ -21,7 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The OAuth redirect moved from `kiwistore://` to `bansifystore://`. These
+ * The OAuth redirect is `bansifystore://`. These
  * tests pin the new contract: the authorize request, the callback filter in the
  * manifest and the token exchange must all use `bansifystore://oauth/callback`,
  * while the old scheme is only tolerated for logins started by an old APK.
@@ -84,21 +84,12 @@ class AuthRedirectTest {
     }
 
     @Test
-    fun `legacy kiwistore callback still works during the transition`() {
-        assertTrue(auth.handleRedirect(Uri.parse("kiwistore://oauth/callback?error=access_denied")))
-        assertEquals(
-            "Gothwad sign-in was cancelled (access_denied).",
-            auth.lastError.value,
-        )
-    }
-
-    @Test
     fun `foreign schemes, hosts and paths are ignored`() {
         assertFalse(auth.handleRedirect(Uri.parse("https://store.bansify.com/oauth/callback?code=x")))
         assertFalse(auth.handleRedirect(Uri.parse("bansifystoreevil://oauth/callback?code=x")))
         assertFalse(auth.handleRedirect(Uri.parse("bansifystore://other/callback?code=x")))
         assertFalse(auth.handleRedirect(Uri.parse("bansifystore://oauth/reset?code=x")))
-        assertFalse(auth.handleRedirect(Uri.parse("kiwistore://other/callback?code=x")))
+        assertFalse(auth.handleRedirect(Uri.parse("bansifyother://other/callback?code=x")))
     }
 
     @Test
@@ -134,8 +125,7 @@ class AuthRedirectTest {
 
         assertTrue(handlers("bansifystore://oauth/callback").contains(activity))
         assertTrue(handlers("bansifystore://oauth/callback?code=abc").contains(activity))
-        // Transition only; removed together with AuthManager.LEGACY_OAUTH_SCHEME.
-        assertTrue(handlers("kiwistore://oauth/callback").contains(activity))
+        assertFalse(handlers("kiwistore://oauth/callback").contains(activity))
         assertFalse(handlers("bansifystore://oauth/other").contains(activity))
     }
 }
