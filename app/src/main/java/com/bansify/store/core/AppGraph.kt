@@ -7,6 +7,7 @@ import com.bansify.store.data.download.DownloadStore
 import com.bansify.store.data.install.InstallEngine
 import com.bansify.store.data.install.ShizukuBridge
 import com.bansify.store.data.library.LibraryRepository
+import com.bansify.store.data.orbit.OrbitRepository
 import com.bansify.store.data.remote.FdroidCatalog
 import com.bansify.store.data.remote.StoreNetwork
 import com.bansify.store.data.remote.StoreRepository
@@ -46,6 +47,8 @@ object AppGraph {
         private set
     lateinit var library: LibraryRepository
         private set
+    lateinit var orbit: OrbitRepository
+        private set
 
     private lateinit var appContext: Context
 
@@ -68,12 +71,14 @@ object AppGraph {
         installer = InstallEngine(application) { downloads.apkDir }
         downloader = ApkDownloader(application, downloads)
         library = LibraryRepository(application, store, auth)
+        orbit = OrbitRepository(application, StoreNetwork.downloadClient)
         auth.attachTokenProvider()
         ready = true
 
         appScope.launch {
             downloads.load()
             library.load()
+            orbit.load()
             installer.refreshCapabilities()
             ShizukuBridge.start(appContext)
             auth.restoreSession()
