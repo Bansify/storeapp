@@ -14,18 +14,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bansify.store.core.AppGraph
 import com.bansify.store.core.Format
-import com.bansify.store.data.install.InstallMethod
 import com.bansify.store.data.orbit.OrbitSource
 import com.bansify.store.ui.expressive.components.EmptyState
 import com.bansify.store.ui.expressive.components.ExpButton
 import com.bansify.store.ui.expressive.components.ExpButtonStyle
 import com.bansify.store.ui.expressive.components.ExpCard
+import com.bansify.store.ui.expressive.components.ExpChip
 import com.bansify.store.ui.expressive.components.ExpIconButton
 import com.bansify.store.ui.expressive.components.SectionHeader
 import com.bansify.store.ui.expressive.components.SourceBadge
@@ -72,6 +76,24 @@ fun OrbitScreen(
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var importOpen by remember { mutableStateOf(false) }
+
+    if (importOpen) {
+        ObtainiumImportDialog(
+            onDismiss = { importOpen = false },
+            onImport = { json ->
+                importOpen = false
+                scope.launch {
+                    orbit.importObtainium(json)
+                        .onSuccess { (added, skipped) ->
+                            message = "Imported $added sources" +
+                                if (skipped > 0) " · skipped $skipped" else ""
+                        }
+                        .onFailure { message = it.message }
+                }
+            },
+        )
+    }
 
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -119,29 +141,42 @@ fun OrbitScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             ExpButton(
                 text = if (busy) "Reading…" else "Add to Orbit",
                 onClick = {
-                    if (input.isBlank()) return@ExpButton
-                    message = null
-                    scope.launch {
-                        orbit.add(input)
-                            .onSuccess {
-                                input = ""
-                                message = "Added ${it.displayName}"
-                            }
-                            .onFailure { message = it.message }
+                    if (input.isNotBlank()) {
+                        message = null
+                        scope.launch {
+                            orbit.add(input)
+                                .onSuccess {
+                                    input = ""
+                                    message = "Added ${it.displayName}"
+                                }
+                                .onFailure { message = it.message }
+                        }
                     }
                 },
                 enabled = !busy,
                 modifier = Modifier.weight(1f),
             )
             if (busy) {
-                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
+        }
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ExpChip(
+                label = "Import from Obtainium",
+                selected = false,
+                onClick = { importOpen = true },
+            )
         }
 
         message?.let {
@@ -149,7 +184,7 @@ fun OrbitScreen(
                 text = it,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
         }
 
@@ -172,6 +207,9 @@ fun OrbitScreen(
                     onRefresh = { scope.launch { orbit.refresh(source.id) } },
                     onInstall = { onInstall(source) },
                     onRemove = { scope.launch { orbit.remove(source.id) } },
+                    onChannel = { channel ->
+                        scope.launch { orbit.setChannel(source.id, channel) }
+                    },
                 )
             }
         }
@@ -184,6 +222,7 @@ private fun OrbitRow(
     onRefresh: () -> Unit,
     onInstall: () -> Unit,
     onRemove: () -> Unit,
+    onChannel: (String) -> Unit,
 ) {
     ExpCard(
         modifier = Modifier
@@ -239,12 +278,26 @@ private fun OrbitRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SourceBadge(source.host)
                 Spacer(Modifier.width(6.dp))
-                StatPill(
-                    text = source.latestVersion.ifBlank { "not checked" },
-                )
+                StatPill(text = source.latestVersion.ifBlank { "not checked" })
                 if (source.latestSize > 0) {
                     Spacer(Modifier.width(6.dp))
                     StatPill(text = Format.bytes(source.latestSize))
+                }
+            }
+
+            if (!source.isDirect) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExpChip(
+                        label = "Stable",
+                        selected = !source.isBeta,
+                        onClick = { onChannel(OrbitSource.CHANNEL_STABLE) },
+                    )
+                    ExpChip(
+                        label = "Beta",
+                        selected = source.isBeta,
+                        onClick = { onChannel(OrbitSource.CHANNEL_BETA) },
+                    )
                 }
             }
 
@@ -271,6 +324,44 @@ private fun OrbitRow(
     }
 }
 
-/** Called by the root when the user taps install: keeps the method chooser. */
-suspend fun installOrbitSource(source: OrbitSource, method: InstallMethod): Boolean =
-    AppGraph.orbit.install(source, method) != null
+@Composable
+private fun ObtainiumImportDialog(
+    onDismiss: () -> Unit,
+    onImport: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("Import from Obtainium") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "In Obtainium: Settings → Export. Paste the JSON here — every " +
+                        "GitHub, GitLab or Codeberg source it finds is added to Orbit.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    maxLines = 8,
+                    shape = RoundedCornerShape(16.dp),
+                    label = { Text("Obtainium export JSON") },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (text.isNotBlank()) onImport(text) },
+                enabled = text.isNotBlank(),
+            ) { Text("Import") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}

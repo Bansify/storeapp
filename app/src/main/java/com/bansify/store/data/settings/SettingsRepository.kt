@@ -82,6 +82,8 @@ data class Settings(
     val paletteId: String = "blue",
     /** ARGB seed for the custom palette; 0 means "not set yet". */
     val customPaletteSeed: Long = 0L,
+    /** User-supplied VirusTotal key for APK hash lookups; stays on the device. */
+    val virusTotalApiKey: String = "",
 )
 
 private val Context.settingStore: DataStore<Preferences> by preferencesDataStore("bansify_store_settings")
@@ -125,6 +127,7 @@ class SettingsRepository(private val context: Context) {
         val recentlyViewed = stringPreferencesKey("recently_viewed_apps")
         val palette = stringPreferencesKey("palette_id")
         val customSeed = longPreferencesKey("custom_palette_seed")
+        val vtKey = stringPreferencesKey("virustotal_api_key")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -164,6 +167,7 @@ class SettingsRepository(private val context: Context) {
             recentlyViewed = readRecentlyViewed(prefs),
             paletteId = prefs[Keys.palette] ?: "blue",
             customPaletteSeed = prefs[Keys.customSeed] ?: 0L,
+            virusTotalApiKey = prefs[Keys.vtKey] ?: "",
         )
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -172,6 +176,7 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setTheme(mode: ThemeMode) = edit { it[Keys.theme] = mode.id }
     suspend fun setPalette(id: String) = edit { it[Keys.palette] = id }
+    suspend fun setVirusTotalKey(key: String) = edit { it[Keys.vtKey] = key }
     suspend fun setCustomPalette(seedArgb: Long) = edit {
         it[Keys.customSeed] = seedArgb
         it[Keys.palette] = "custom"

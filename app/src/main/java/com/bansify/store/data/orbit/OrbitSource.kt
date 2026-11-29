@@ -25,8 +25,16 @@ data class OrbitSource(
     val latestNotes: String = "",
     val lastChecked: Long = 0,
     val error: String? = null,
+    /** stable | beta — beta also follows pre-releases. */
+    val channel: String = CHANNEL_STABLE,
 ) {
     val isDirect: Boolean get() = host == "direct"
+    val isBeta: Boolean get() = channel == CHANNEL_BETA
     val displayName: String get() = name.ifBlank { repo.ifBlank { url } }
     val hasRelease: Boolean get() = latestUrl.isNotBlank()
+
+    companion object {
+        const val CHANNEL_STABLE = "stable"
+        const val CHANNEL_BETA = "beta"
+    }
 }
