@@ -254,7 +254,8 @@ fun ExpressiveRoot() {
                                     avatarUrl = avatarUrl,
                                     avatarInitial = avatarInitial,
                                     categories = (vm.categories.collectAsStateWithLifecycle().value
-                                        as? com.gothwad.store.ui.UiState.Ready)?.value.orEmpty(),
+                                        as? com.gothwad.store.ui.UiState.Ready<List<com.gothwad.store.data.model.StoreCategory>>)
+                                        ?.value.orEmpty(),
                                     selectedCategory = categorySlug,
                                     onSelectCategory = { slug ->
                                         categorySlug = slug

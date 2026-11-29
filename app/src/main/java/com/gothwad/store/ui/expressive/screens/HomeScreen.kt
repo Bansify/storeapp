@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gothwad.store.core.Format
 import com.gothwad.store.data.model.StoreApp
+import com.gothwad.store.data.model.StoreCategory
 import com.gothwad.store.ui.CatalogBundle
 import com.gothwad.store.ui.StoreViewModel
 import com.gothwad.store.ui.UiState
@@ -180,7 +181,7 @@ fun HomeScreen(
             }
         }
 
-        val cats = (categories as? UiState.Ready)?.value.orEmpty()
+        val cats = (categories as? UiState.Ready<List<StoreCategory>>)?.value.orEmpty()
         if (cats.isNotEmpty()) {
             item {
                 SectionHeader(
