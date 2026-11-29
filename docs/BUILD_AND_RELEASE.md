@@ -13,9 +13,9 @@ Browser-only Linux/Windows/macOS package scripts are intentionally not copied.
   or manually. Includes a read-only production Worker API smoke check,
   JVM/UI tests, lint, APK/AAB build, APK signature/alignment verification and
   AAB signature verification. Downloads are not triggered by CI.
-- **Kiwi Store Quality Gate & Tests** (`quality.yml`): PRs, main pushes and
+- **Bansify Store Quality Gate & Tests** (`quality.yml`): PRs, main pushes and
   manual runs; tests/debug compile/lint. Lint failures are not ignored.
-- **Release Kiwi Store to GitHub Releases** (`release.yml`): `v*` tags or
+- **Release Bansify Store to GitHub Releases** (`release.yml`): `v*` tags or
   manual run. Calls the same build workflow instead of duplicating signing code.
 
 GitHub automatically creates the normal `GITHUB_TOKEN`; do not add a PAT.
@@ -54,11 +54,11 @@ to another identity.
 
 ## Output files
 
-Artifact: `KiwiStore-v<version>-Build<code>`
+Artifact: `BansifyStore-v<version>-Build<code>`
 
-- `KiwiStore-v<version>-Release.apk` - the signed, installable build.
-- `KiwiStore-v<version>-Debug.apk` (development/testing only).
-- `KiwiStore-v<version>-PlayStore.aab` - a signed upload bundle. An AAB is
+- `BansifyStore-v<version>-Release.apk` - the signed, installable build.
+- `BansifyStore-v<version>-Debug.apk` (development/testing only).
+- `BansifyStore-v<version>-PlayStore.aab` - a signed upload bundle. An AAB is
   **not directly installable** and does not imply Play Store approval.
 - `SHA256SUMS.txt` and `SIGNING.txt`.
 
@@ -112,6 +112,6 @@ production-ready.
   [v1.0.15](https://github.com/GothwadTech/storeapp/releases/tag/v1.0.15)
   (run `39101551940`): tests, lint, Release/Debug APK and AAB build, signing,
   signature verification, checksum file and the GitHub Release with
-  `KiwiStore-v1.0.15-Release.apk`, `KiwiStore-v1.0.15-Debug.apk`,
-  `KiwiStore-v1.0.15-PlayStore.aab`, `SIGNING.txt` and `SHA256SUMS.txt` - all
+  `BansifyStore-v1.0.15-Release.apk`, `BansifyStore-v1.0.15-Debug.apk`,
+  `BansifyStore-v1.0.15-PlayStore.aab`, `SIGNING.txt` and `SHA256SUMS.txt` - all
   signed with the permanent release key.

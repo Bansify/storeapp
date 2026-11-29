@@ -1,23 +1,23 @@
-# Kiwi Store — Android
+# Bansify Store — Android
 
-Managed by Gothwad Tech & Dark Root. The Android application ID is `com.gothwad.store` (namespace/source package: `com.gothwad.store`). This replaces the earlier `com.aistudio.gothwadstore.kzvqnp` ID: Android treats it as a separate app, so install the new Kiwi Store build alongside the old one or uninstall the old one first. App data does not migrate automatically.
+Managed by Gothwad Tech & Dark Root. The Android application ID is `com.bansify.store` (namespace/source package: `com.bansify.store`). This replaces the earlier Kiwi-era application IDs: Android treats it as a separate app, so install the new Bansify Store build alongside the old one or uninstall the old one first. App data does not migrate automatically.
 
 Native Kotlin / Jetpack Compose client for the existing
 [GothwadTech/store](https://github.com/GothwadTech/store) Cloudflare Worker.
 The app never connects directly to Supabase and includes no backend credentials.
 
-![Kiwi Store launcher icon](docs/play_store_512.png)
+![Bansify Store launcher icon](docs/play_store_512.png)
 
 ## Current implementation
 
-- Bottom tabs: **Home | Apps | Kiwi | Games | Profile**. The **Kiwi** tab lists
-  exactly the apps that are live on the Kiwi Store web
-  ([kiwistore.gothwadtech.com](https://kiwistore.gothwadtech.com/)) — it reads
+- Bottom tabs: **Home | Apps | Bansify | Games | Profile**. The **Bansify** tab lists
+  exactly the apps that are live on the Bansify Store web
+  ([store.bansify.com](https://store.bansify.com/)) — it reads
   the Worker catalogue only, so no upstream mirror ever leaks into it.
-- All five tabs share one header: the Kiwi Store icon on the left, the search
+- All five tabs share one header: the Bansify Store icon on the left, the search
   field in the middle and the profile avatar on the right. Tapping the search
   field opens the search screen, so there is no separate search tab.
-- Settings → **App sources** shows everything the app runs on: the Kiwi Store
+- Settings → **App sources** shows everything the app runs on: the Bansify Store
   web catalogue, the F-Droid and IzzyOnDroid repositories with their URLs,
   index sizes, listing counts, sync times and failover mirrors — plus a live
   view of what is running right now (catalogue sync, download jobs, installer
@@ -36,8 +36,8 @@ The app never connects directly to Supabase and includes no backend credentials.
 - Gothwad Accounts sign-in (OAuth 2.0 Authorization Code + PKCE) is wired to
   the real Accounts service, so the wishlist, the account library and reviews
   are stored in the Worker. The native redirect is
-  `kiwistore://oauth/callback` with client id `kiwi-store`; logins started by
-  older builds that still use `gothwadstore://oauth/callback` are accepted
+  `bansifystore://oauth/callback` with client id `bansify-store`; logins started by
+  older builds that still use `kiwistore://oauth/callback` are accepted
   during the transition, so both URIs have to be registered in Accounts until
   those builds are gone.
 
@@ -61,7 +61,7 @@ Gradle 9.3.1 wrapper. Android 7.0 / API 24 is the minimum device version.
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Default API: `https://kiwistore.gothwadtech.com/api/`. For an HTTPS staging Worker:
+Default API: `https://store.bansify.com/api/`. For an HTTPS staging Worker:
 
 ```sh
 ./gradlew assembleDebug -PSTORE_API_BASE_URL=https://your-staging-host/api/
@@ -84,8 +84,8 @@ Exactly like [GothwadTech/browser](https://github.com/GothwadTech/browser) and
 | `v*` tag push | The same build, published under the tag. |
 | Manual run | Same pipeline with an optional version name/code. |
 
-The release assets are `KiwiStore-v<version>-Release.apk`,
-`KiwiStore-v<version>-Debug.apk` and `KiwiStore-v<version>-PlayStore.aab`,
+The release assets are `BansifyStore-v<version>-Release.apk`,
+`BansifyStore-v<version>-Debug.apk` and `BansifyStore-v<version>-PlayStore.aab`,
 plus `SIGNING.txt` and `SHA256SUMS.txt`. The version code is derived from the
 run number and is always raised above the last published release, so a new
 build can update the previous one instead of failing with a version downgrade.
@@ -103,9 +103,9 @@ backend contract, device checks and next steps.
 
 ## Latest verified build
 
-[Kiwi Store v1.0.15](https://github.com/GothwadTech/storeapp/releases/tag/v1.0.15)
-- install `KiwiStore-v1.0.15-Release.apk` on a device (Android 7.0+).
-- Signed with the permanent release key, so it updates an earlier Kiwi Store
+[Bansify Store v1.0.15](https://github.com/GothwadTech/storeapp/releases/tag/v1.0.15)
+- install `BansifyStore-v1.0.15-Release.apk` on a device (Android 7.0+).
+- Signed with the permanent release key, so it updates an earlier Bansify Store
   installation instead of asking for a second copy.
 
 The GitHub Actions runs are the verification for this repository - the sandbox
