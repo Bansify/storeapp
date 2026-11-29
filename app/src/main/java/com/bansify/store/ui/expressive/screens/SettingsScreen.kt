@@ -452,6 +452,41 @@ fun SettingsScreen(
         }
 
         item {
+            SettingGroup(title = "Security") {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        text = "VirusTotal API key",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "Used by the APK inspector for hash lookups. The key stays " +
+                            "on this device and is never sent to Bansify.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    var vtKey by remember(settings.virusTotalApiKey) {
+                        mutableStateOf(settings.virusTotalApiKey)
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = vtKey,
+                        onValueChange = { vtKey = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        placeholder = { Text("paste your API key") },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    ExpButton(
+                        text = "Save key",
+                        onClick = { scope.launch { prefs.setVirusTotalKey(vtKey.trim()) } },
+                        style = ExpButtonStyle.Tonal,
+                    )
+                }
+            }
+        }
+
+        item {
             SettingGroup(title = "About") {
                 SettingRow(
                     title = "Bansify Store",

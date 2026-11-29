@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit
  * Resolution is deliberately narrow and honest: GitHub, GitLab and Codeberg
  * release APIs, or a direct APK URL. No scraping and no mirror guessing — if a
  * project does not publish a release asset we say so instead of inventing one.
+ *
+ * Each source has a channel. "stable" ignores pre-releases; "beta" follows the
+ * newest release even when the host marks it as a pre-release.
  */
 class OrbitRepository(
     private val context: Context,
@@ -114,6 +117,52 @@ class OrbitRepository(
         persist(_sources.value.filterNot { it.id == id })
     }
 
+    /** Flips stable/beta for one source and re-reads its releases. */
+    suspend fun setChannel(id: String, channel: String) = mutex.withLock {
+        val current = _sources.value.firstOrNull { it.id == id } ?: return@withLock
+        val switched = current.copy(channel = channel, error = null)
+        val resolved = runCatching { resolve(switched) }
+            .getOrElse { switched.copy(error = it.message ?: "Could not read the releases") }
+        persist(_sources.value.map { if (it.id == id) resolved else it })
+    }
+
+    /**
+     * Imports an Obtainium export: `{"apps":[{"id":"https://github.com/o/r", ...}]}`.
+     * Anything Orbit cannot parse is skipped and counted as a miss.
+     */
+    suspend fun importObtainium(json: String): Result<Pair<Int, Int>> = mutex.withLock {
+        val root = runCatching { JSONObject(json) }.getOrNull()
+            ?: return@withLock Result.failure(IllegalArgumentException("That is not an Obtainium export file."))
+        val apps = root.optJSONArray("apps") ?: JSONArray()
+        if (apps.length() == 0) {
+            return@withLock Result.failure(IllegalArgumentException("No apps found in that export."))
+        }
+        _busy.value = true
+        var added = 0
+        var skipped = 0
+        try {
+            val working = _sources.value.toMutableList()
+            val known = working.map { it.id }.toMutableSet()
+            for (index in 0 until apps.length()) {
+                val entry = apps.optJSONObject(index) ?: continue
+                val raw = entry.optString("url").ifBlank { entry.optString("id") }
+                val parsed = parseUrl(raw)
+                if (parsed == null || !known.add(parsed.id)) {
+                    skipped++
+                    continue
+                }
+                val resolved = runCatching { resolve(parsed) }
+                    .getOrElse { parsed.copy(error = it.message ?: "Could not read the releases") }
+                working += resolved
+                added++
+            }
+            persist(working)
+            Result.success(added to skipped)
+        } finally {
+            _busy.value = false
+        }
+    }
+
     /** Hands the source's newest asset to the normal download + install path. */
     suspend fun install(source: OrbitSource, method: InstallMethod): DownloadTask? {
         if (!source.hasRelease) return null
@@ -157,42 +206,24 @@ class OrbitRepository(
         val host = uri.host.lowercase()
         val parts = uri.pathSegments.filter { it.isNotBlank() }
 
-        if (host.endsWith("github.com") && parts.size >= 2) {
+        fun repoSource(kind: String, base: String): OrbitSource? {
+            if (parts.size < 2) return null
             val owner = parts[0]
             val repo = parts[1].removeSuffix(".git")
             return OrbitSource(
-                id = "github:$owner/$repo",
-                url = "https://github.com/$owner/$repo",
-                host = "github",
+                id = "$kind:$owner/$repo",
+                url = "$base/$owner/$repo",
+                host = kind,
                 owner = owner,
                 repo = repo,
                 name = repo,
             )
         }
-        if (host.endsWith("gitlab.com") && parts.size >= 2) {
-            val owner = parts[0]
-            val repo = parts[1].removeSuffix(".git")
-            return OrbitSource(
-                id = "gitlab:$owner/$repo",
-                url = "https://gitlab.com/$owner/$repo",
-                host = "gitlab",
-                owner = owner,
-                repo = repo,
-                name = repo,
-            )
-        }
-        if (host.endsWith("codeberg.org") && parts.size >= 2) {
-            val owner = parts[0]
-            val repo = parts[1].removeSuffix(".git")
-            return OrbitSource(
-                id = "codeberg:$owner/$repo",
-                url = "https://codeberg.org/$owner/$repo",
-                host = "codeberg",
-                owner = owner,
-                repo = repo,
-                name = repo,
-            )
-        }
+
+        if (host.endsWith("github.com")) return repoSource("github", "https://github.com")
+        if (host.endsWith("gitlab.com")) return repoSource("gitlab", "https://gitlab.com")
+        if (host.endsWith("codeberg.org")) return repoSource("codeberg", "https://codeberg.org")
+
         if (uri.encodedPath.endsWith(".apk", ignoreCase = true)) {
             val name = uri.encodedPath.substringAfterLast('/').removeSuffix(".apk")
             return OrbitSource(
@@ -223,7 +254,13 @@ class OrbitRepository(
     }
 
     private suspend fun resolveGitHub(source: OrbitSource): OrbitSource {
-        val body = getJson("https://api.github.com/repos/${source.owner}/${source.repo}/releases/latest")
+        val body = if (source.isBeta) {
+            val list = getJsonArray("https://api.github.com/repos/${source.owner}/${source.repo}/releases?per_page=10")
+            firstWithApk(list) { it.optBoolean("prerelease", false) }
+                ?: throw IllegalStateException("No release with an .apk asset")
+        } else {
+            getJson("https://api.github.com/repos/${source.owner}/${source.repo}/releases/latest")
+        }
         val tag = body.optString("tag_name").ifBlank { body.optString("name") }
         val assets = body.optJSONArray("assets") ?: JSONArray()
         val apk = pickApk(assets) { it.optString("name") to it.optString("browser_download_url") }
@@ -239,10 +276,29 @@ class OrbitRepository(
         )
     }
 
+    /** Newest entry that actually carries an APK; beta prefers pre-releases. */
+    private fun firstWithApk(list: JSONArray, preferPrerelease: (JSONObject) -> Boolean): JSONObject? {
+        val objects = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+        val ordered = if (objects.any(preferPrerelease)) {
+            objects.sortedByDescending(preferPrerelease)
+        } else {
+            objects
+        }
+        return ordered.firstOrNull { obj ->
+            val assets = obj.optJSONArray("assets") ?: JSONArray()
+            pickApk(assets) { it.optString("name") to it.optString("browser_download_url") } != null
+        }
+    }
+
     private suspend fun resolveGitLab(source: OrbitSource): OrbitSource {
         val project = "${source.owner}/${source.repo}".replace("/", "%2F")
-        val arr = getJsonArray("https://gitlab.com/api/v4/projects/$project/releases?per_page=1")
-        val release = arr.optJSONObject(0) ?: throw IllegalStateException("No releases published")
+        val arr = getJsonArray("https://gitlab.com/api/v4/projects/$project/releases?per_page=10")
+        val releases = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        val release = if (source.isBeta) {
+            releases.firstOrNull()
+        } else {
+            releases.firstOrNull { !looksPrerelease(it.optString("tag_name").ifBlank { it.optString("name") }) }
+        } ?: throw IllegalStateException("No releases published")
         val tag = release.optString("tag_name")
         val links = release.optJSONObject("assets")?.optJSONArray("links") ?: JSONArray()
         val apk = pickApk(links) {
@@ -260,8 +316,13 @@ class OrbitRepository(
     }
 
     private suspend fun resolveCodeberg(source: OrbitSource): OrbitSource {
-        val arr = getJsonArray("https://codeberg.org/api/v1/repos/${source.owner}/${source.repo}/releases?limit=1")
-        val release = arr.optJSONObject(0) ?: throw IllegalStateException("No releases published")
+        val arr = getJsonArray("https://codeberg.org/api/v1/repos/${source.owner}/${source.repo}/releases?limit=10")
+        val releases = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        val release = if (source.isBeta) {
+            releases.firstOrNull()
+        } else {
+            releases.firstOrNull { !it.optBoolean("prerelease", false) }
+        } ?: throw IllegalStateException("No releases published")
         val tag = release.optString("tag_name")
         val assets = release.optJSONArray("assets") ?: JSONArray()
         val apk = pickApk(assets) { it.optString("name") to it.optString("browser_download_url") }
@@ -275,6 +336,11 @@ class OrbitRepository(
             lastChecked = System.currentTimeMillis(),
             error = null,
         )
+    }
+
+    private fun looksPrerelease(label: String): Boolean {
+        val lower = label.lowercase()
+        return listOf("alpha", "beta", "rc", "preview", "nightly", "dev").any { it in lower }
     }
 
     /** Prefers an arm64 or universal APK, then any APK. */
@@ -337,6 +403,7 @@ class OrbitRepository(
                     put("latestNotes", s.latestNotes)
                     put("lastChecked", s.lastChecked)
                     put("error", s.error ?: "")
+                    put("channel", s.channel)
                 },
             )
         }
@@ -362,6 +429,7 @@ class OrbitRepository(
                 latestNotes = o.optString("latestNotes"),
                 lastChecked = o.optLong("lastChecked"),
                 error = o.optString("error").ifBlank { null },
+                channel = o.optString("channel").ifBlank { OrbitSource.CHANNEL_STABLE },
             )
         }
     }

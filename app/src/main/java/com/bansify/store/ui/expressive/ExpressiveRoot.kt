@@ -51,6 +51,7 @@ import com.bansify.store.ui.expressive.screens.DetailScreen
 import com.bansify.store.ui.expressive.screens.DownloadsScreen
 import com.bansify.store.ui.expressive.screens.HomeScreen
 import com.bansify.store.ui.expressive.screens.InstallSheet
+import com.bansify.store.ui.expressive.screens.InspectScreen
 import com.bansify.store.ui.expressive.screens.LibraryScreen
 import com.bansify.store.ui.expressive.screens.OrbitScreen
 import com.bansify.store.ui.expressive.screens.SearchScreen
@@ -68,6 +69,7 @@ sealed interface ExpOverlay {
     data object Library : ExpOverlay
     data object About : ExpOverlay
     data object Orbit : ExpOverlay
+    data object Inspect : ExpOverlay
 }
 
 /**
@@ -337,6 +339,7 @@ fun ExpressiveRoot() {
                                     onOpenDownloads = { overlay = ExpOverlay.Downloads },
                                     onOpenSettings = { overlay = ExpOverlay.Settings },
                                     onOpenOrbit = { overlay = ExpOverlay.Orbit },
+                                    onOpenInspect = { overlay = ExpOverlay.Inspect },
                                     onSearch = { overlay = ExpOverlay.Search },
                                 )
                             }
@@ -405,6 +408,10 @@ fun ExpressiveRoot() {
                                 onBack = { overlay = null },
                             )
                             ExpOverlay.About -> AboutOverlay(onBack = { overlay = null })
+                            ExpOverlay.Inspect -> InspectScreen(
+                                settings = settings,
+                                onBack = { overlay = null },
+                            )
                             ExpOverlay.Orbit -> OrbitScreen(
                                 onBack = { overlay = null },
                                 onInstall = { source ->
