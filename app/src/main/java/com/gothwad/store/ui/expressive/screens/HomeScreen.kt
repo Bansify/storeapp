@@ -1,6 +1,7 @@
 package com.gothwad.store.ui.expressive.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gothwad.store.core.Format
@@ -45,6 +49,7 @@ import com.gothwad.store.ui.expressive.components.ExpCard
 import com.gothwad.store.ui.expressive.components.ExpChip
 import com.gothwad.store.ui.expressive.components.ExpressiveTopBar
 import com.gothwad.store.ui.expressive.components.HeroCard
+import com.gothwad.store.ui.expressive.components.IconBubble
 import com.gothwad.store.ui.expressive.components.SectionHeader
 import com.gothwad.store.ui.expressive.components.ShimmerBox
 import com.gothwad.store.ui.expressive.components.SourceBadge
@@ -60,6 +65,8 @@ fun HomeScreen(
     onAccount: () -> Unit,
     onSeeAll: (String) -> Unit,
     onOpenCategory: (String) -> Unit,
+    onOpenUpdates: () -> Unit,
+    recentlyViewed: List<String>,
     avatarUrl: String?,
     avatarInitial: String,
     modifier: Modifier = Modifier,
@@ -67,6 +74,7 @@ fun HomeScreen(
     val home by vm.home.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
     val fdroid by vm.fdroid.collectAsStateWithLifecycle()
+    val known by vm.knownApps.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -76,7 +84,7 @@ fun HomeScreen(
         item {
             ExpressiveTopBar(
                 title = "Kiwi Store",
-                subtitle = vm.networkLabel(),
+                subtitle = com.gothwad.store.ui.NetworkStatus.networkLabel(),
                 onSearch = onSearch,
                 onAccount = onAccount,
                 avatarUrl = avatarUrl,
@@ -219,6 +227,82 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(fdroidApps.take(12), key = { "fd-${it.id}" }) { app ->
+                        AppTile(
+                            app = app,
+                            modifier = Modifier.width(148.dp),
+                            installed = installedPackages.containsKey(app.packageName),
+                            onClick = { onOpenApp(app) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val updateCount = installedPackages.keys.count { pkg ->
+            val app = known.values.firstOrNull { it.packageName == pkg }
+            val latest = app?.let { vm.releaseFor(it) }
+            val current = installedPackages[pkg] ?: 0L
+            latest != null && latest.versionCode > current
+        }
+        if (updateCount > 0) {
+            item {
+                ExpCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .clip(ExpShapes.card)
+                        .clickable(onClick = onOpenUpdates),
+                    shape = ExpShapes.card,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Row(
+                        Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBubble(
+                            icon = Icons.Rounded.Update,
+                            size = 42.dp,
+                            shape = ExpShapes.blob,
+                            background = MaterialTheme.colorScheme.surface,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "$updateCount update${if (updateCount == 1) "" else "s"} ready",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                text = "Newer builds are live in the catalogue",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        Icon(
+                            Icons.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+        }
+
+        val recent = recentlyViewed.mapNotNull { id -> known[id] }
+        if (recent.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Pick up where you left off",
+                    subtitle = "Recently opened",
+                )
+            }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(recent.take(10), key = { "rv-${it.id}" }) { app ->
                         AppTile(
                             app = app,
                             modifier = Modifier.width(148.dp),

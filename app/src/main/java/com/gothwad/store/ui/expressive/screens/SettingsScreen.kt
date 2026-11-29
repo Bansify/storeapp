@@ -60,8 +60,10 @@ fun SettingsScreen(
     settings: Settings,
     paletteId: String,
     oled: Boolean,
+    dusk: Boolean,
     onPalette: (String) -> Unit,
     onOled: (Boolean) -> Unit,
+    onDusk: (Boolean) -> Unit,
     onBack: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -128,6 +130,15 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Palette,
                     trailing = {
                         Switch(checked = oled, onCheckedChange = onOled)
+                    },
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Dusk tint",
+                    subtitle = "Warm, low-glare dark surfaces",
+                    icon = Icons.Rounded.DarkMode,
+                    trailing = {
+                        Switch(checked = dusk, onCheckedChange = onDusk)
                     },
                 )
             }

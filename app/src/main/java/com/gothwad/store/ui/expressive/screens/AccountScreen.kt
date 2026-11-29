@@ -19,8 +19,8 @@ import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Login
-import androidx.compose.material.icons.rounded.Logout
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -250,7 +250,7 @@ fun AccountScreen(
                 SettingRow(
                     title = "Settings",
                     subtitle = "Appearance, installer, sources",
-                    icon = Icons.Rounded.OpenInNew,
+                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
                     onClick = onOpenSettings,
                 )
             }
@@ -262,7 +262,7 @@ fun AccountScreen(
                     SettingRow(
                         title = "Sign out",
                         subtitle = "Removes the tokens from this device",
-                        icon = Icons.Rounded.Logout,
+                        icon = Icons.AutoMirrored.Rounded.Logout,
                         onClick = { scope.launch { AppGraph.auth.signOut() } },
                     )
                 }

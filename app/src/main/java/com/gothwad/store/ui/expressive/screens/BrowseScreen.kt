@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,7 +79,7 @@ fun BrowseScreen(
             trailing = {
                 ExpIconButton(
                     icon = if (layout == ListingLayout.Grid) {
-                        Icons.Rounded.ViewList
+                        Icons.AutoMirrored.Rounded.ViewList
                     } else {
                         Icons.Rounded.GridView
                     },

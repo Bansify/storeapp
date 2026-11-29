@@ -91,6 +91,7 @@ fun ExpressiveRoot() {
 
     var paletteId by rememberSaveable { mutableStateOf(KiwiPalettes.Blue.id) }
     var oled by rememberSaveable { mutableStateOf(false) }
+    var dusk by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var overlay by remember { mutableStateOf<ExpOverlay?>(null) }
     var installApp by remember { mutableStateOf<StoreApp?>(null) }
@@ -154,6 +155,7 @@ fun ExpressiveRoot() {
 
     fun openApp(app: StoreApp) {
         vm.openApp(app.id)
+        scope.launch { AppGraph.settings.addRecentlyViewed(app.id) }
         overlay = ExpOverlay.Detail(app.id)
     }
 
@@ -198,6 +200,7 @@ fun ExpressiveRoot() {
         themeMode = settings.themeMode,
         paletteId = paletteId,
         oled = oled,
+        dusk = dusk,
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -225,6 +228,8 @@ fun ExpressiveRoot() {
                                         vm.loadCategory(slug, null)
                                         tab = 1
                                     },
+                                    onOpenUpdates = { overlay = ExpOverlay.Library },
+                                    recentlyViewed = settings.recentlyViewed,
                                     avatarUrl = avatarUrl,
                                     avatarInitial = avatarInitial,
                                 )
@@ -362,8 +367,10 @@ fun ExpressiveRoot() {
                                 settings = settings,
                                 paletteId = paletteId,
                                 oled = oled,
+                                dusk = dusk,
                                 onPalette = { paletteId = it },
                                 onOled = { oled = it },
+                                onDusk = { dusk = it },
                                 onBack = { overlay = null },
                                 onAbout = { overlay = ExpOverlay.About },
                             )

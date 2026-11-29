@@ -198,6 +198,7 @@ fun KiwiExpressiveTheme(
     themeMode: ThemeMode = ThemeMode.System,
     paletteId: String = KiwiPalettes.Blue.id,
     oled: Boolean = false,
+    dusk: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -208,6 +209,7 @@ fun KiwiExpressiveTheme(
     }
     val mode = when {
         dark && oled -> UiMode.Oled
+        dark && dusk -> UiMode.Dusk
         dark -> UiMode.Dark
         else -> UiMode.Light
     }

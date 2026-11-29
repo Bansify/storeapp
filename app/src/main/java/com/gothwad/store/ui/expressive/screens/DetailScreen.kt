@@ -348,6 +348,45 @@ private fun DetailContent(
             }
         }
 
+        if (response.releases.size > 1) {
+            item {
+                SectionHeader(
+                    title = "Other versions",
+                    subtitle = "${response.releases.size} builds published",
+                )
+            }
+            items(response.releases.take(8), key = { "rel-${it.id}" }) { build ->
+                ExpCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    shape = ExpShapes.tile,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = build.versionName.ifBlank { "Build ${build.versionCode}" },
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = listOfNotNull(
+                                    Format.bytes(build.apkSizeBytes),
+                                    build.minSdk?.let { "Android ${it}+" },
+                                    Format.isoDate(build.createdAt).takeIf { it.isNotBlank() },
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        StatPill(text = if (build.isLive) "Live" else build.reviewStatus)
+                    }
+                }
+            }
+        }
+
         if (release != null && release.permissions.isNotEmpty()) {
             item { SectionHeader(title = "Permissions", subtitle = "${release.permissions.size} declared") }
             item {
