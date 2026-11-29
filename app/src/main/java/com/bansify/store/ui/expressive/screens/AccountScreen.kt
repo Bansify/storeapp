@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ fun AccountScreen(
     onOpenSettings: () -> Unit,
     onOpenOrbit: () -> Unit,
     onOpenInspect: () -> Unit,
+    onOpenRepos: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -256,6 +258,13 @@ fun AccountScreen(
                     subtitle = "Follow any app from its own releases",
                     icon = Icons.Rounded.TravelExplore,
                     onClick = onOpenOrbit,
+                )
+                SoftDivider()
+                SettingRow(
+                    title = "Repositories",
+                    subtitle = "Add any F-Droid-compatible index",
+                    icon = Icons.Rounded.Storage,
+                    onClick = onOpenRepos,
                 )
                 SoftDivider()
                 SettingRow(
